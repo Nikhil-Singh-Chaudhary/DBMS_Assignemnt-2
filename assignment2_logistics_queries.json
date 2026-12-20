@@ -1,0 +1,524 @@
+{
+  "assignment": "Assignment 2: Two Business Problems, Analysed With Queries",
+  "dataset": "E-Commerce Logistics & Delivery Performance (synthetic Kaggle-style dataset, 8,512 raw -> 8,482 cleaned records)",
+  "collection": "logistics_cleaned",
+  "cleaning_audit": {
+    "raw_records": 8512,
+    "duplicates_removed": 12,
+    "blank_order_value_removed": 18,
+    "cleaned_records": 8482
+  },
+  "reconciliation_query": {
+    "description": "Verify total orders, late orders, returned orders, total GMV, and returned GMV.",
+    "pipeline": [
+      {
+        "$group": {
+          "_id": null,
+          "totalOrders": {
+            "$sum": 1
+          },
+          "totalLate": {
+            "$sum": {
+              "$cond": [
+                {
+                  "$eq": [
+                    "$is_late",
+                    "Yes"
+                  ]
+                },
+                1,
+                0
+              ]
+            }
+          },
+          "totalReturned": {
+            "$sum": {
+              "$cond": [
+                {
+                  "$eq": [
+                    "$returned",
+                    "Yes"
+                  ]
+                },
+                1,
+                0
+              ]
+            }
+          },
+          "totalGMV": {
+            "$sum": "$order_value"
+          },
+          "returnedGMV": {
+            "$sum": {
+              "$cond": [
+                {
+                  "$eq": [
+                    "$returned",
+                    "Yes"
+                  ]
+                },
+                "$order_value",
+                0
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expected_output": {
+      "totalOrders": 8482,
+      "totalLate": 2067,
+      "totalReturned": 1172,
+      "totalGMV": 1161175.69,
+      "returnedGMV": 157786.0
+    }
+  },
+  "problem_1_late_delivery_by_region_and_mode": {
+    "stakeholder": "Head of Supply Chain & Logistics",
+    "metric": "Late Delivery Rate (%) = (lateOrders / totalOrders) * 100",
+    "threshold": "totalOrders >= 50",
+    "pipeline": [
+      {
+        "$group": {
+          "_id": {
+            "region": "$region",
+            "shipping_mode": "$shipping_mode"
+          },
+          "totalOrders": {
+            "$sum": 1
+          },
+          "lateOrders": {
+            "$sum": {
+              "$cond": [
+                {
+                  "$eq": [
+                    "$is_late",
+                    "Yes"
+                  ]
+                },
+                1,
+                0
+              ]
+            }
+          },
+          "avgDelayDays": {
+            "$avg": "$delay_days"
+          }
+        }
+      },
+      {
+        "$match": {
+          "totalOrders": {
+            "$gte": 50
+          }
+        }
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "region": "$_id.region",
+          "shipping_mode": "$_id.shipping_mode",
+          "totalOrders": 1,
+          "lateOrders": 1,
+          "lateRatePct": {
+            "$round": [
+              {
+                "$multiply": [
+                  {
+                    "$divide": [
+                      "$lateOrders",
+                      "$totalOrders"
+                    ]
+                  },
+                  100
+                ]
+              },
+              2
+            ]
+          },
+          "avgDelayDays": {
+            "$round": [
+              "$avgDelayDays",
+              2
+            ]
+          }
+        }
+      },
+      {
+        "$sort": {
+          "lateRatePct": -1
+        }
+      }
+    ],
+    "output_results": [
+      {
+        "region": "East",
+        "shipping_mode": "Economy",
+        "totalOrders": 212,
+        "lateOrders": 88,
+        "avgDelayDays": 1.42,
+        "lateRatePct": 41.51
+      },
+      {
+        "region": "North",
+        "shipping_mode": "Economy",
+        "totalOrders": 295,
+        "lateOrders": 112,
+        "avgDelayDays": 1.29,
+        "lateRatePct": 37.97
+      },
+      {
+        "region": "West",
+        "shipping_mode": "Economy",
+        "totalOrders": 263,
+        "lateOrders": 92,
+        "avgDelayDays": 1.13,
+        "lateRatePct": 34.98
+      },
+      {
+        "region": "Central",
+        "shipping_mode": "Economy",
+        "totalOrders": 157,
+        "lateOrders": 54,
+        "avgDelayDays": 1.31,
+        "lateRatePct": 34.39
+      },
+      {
+        "region": "East",
+        "shipping_mode": "Same-Day",
+        "totalOrders": 147,
+        "lateOrders": 49,
+        "avgDelayDays": 1.11,
+        "lateRatePct": 33.33
+      },
+      {
+        "region": "South",
+        "shipping_mode": "Economy",
+        "totalOrders": 386,
+        "lateOrders": 126,
+        "avgDelayDays": 1.12,
+        "lateRatePct": 32.64
+      },
+      {
+        "region": "East",
+        "shipping_mode": "Standard",
+        "totalOrders": 619,
+        "lateOrders": 191,
+        "avgDelayDays": 1.02,
+        "lateRatePct": 30.86
+      },
+      {
+        "region": "North",
+        "shipping_mode": "Same-Day",
+        "totalOrders": 179,
+        "lateOrders": 47,
+        "avgDelayDays": 0.8,
+        "lateRatePct": 26.26
+      },
+      {
+        "region": "North",
+        "shipping_mode": "Standard",
+        "totalOrders": 903,
+        "lateOrders": 228,
+        "avgDelayDays": 0.92,
+        "lateRatePct": 25.25
+      },
+      {
+        "region": "West",
+        "shipping_mode": "Standard",
+        "totalOrders": 781,
+        "lateOrders": 196,
+        "avgDelayDays": 0.89,
+        "lateRatePct": 25.1
+      },
+      {
+        "region": "South",
+        "shipping_mode": "Standard",
+        "totalOrders": 1054,
+        "lateOrders": 252,
+        "avgDelayDays": 0.82,
+        "lateRatePct": 23.91
+      },
+      {
+        "region": "Central",
+        "shipping_mode": "Standard",
+        "totalOrders": 472,
+        "lateOrders": 110,
+        "avgDelayDays": 0.78,
+        "lateRatePct": 23.31
+      },
+      {
+        "region": "East",
+        "shipping_mode": "Express",
+        "totalOrders": 412,
+        "lateOrders": 92,
+        "avgDelayDays": 0.74,
+        "lateRatePct": 22.33
+      },
+      {
+        "region": "Central",
+        "shipping_mode": "Same-Day",
+        "totalOrders": 108,
+        "lateOrders": 24,
+        "avgDelayDays": 0.88,
+        "lateRatePct": 22.22
+      },
+      {
+        "region": "West",
+        "shipping_mode": "Same-Day",
+        "totalOrders": 197,
+        "lateOrders": 35,
+        "avgDelayDays": 0.68,
+        "lateRatePct": 17.77
+      },
+      {
+        "region": "North",
+        "shipping_mode": "Express",
+        "totalOrders": 611,
+        "lateOrders": 107,
+        "avgDelayDays": 0.56,
+        "lateRatePct": 17.51
+      },
+      {
+        "region": "South",
+        "shipping_mode": "Same-Day",
+        "totalOrders": 276,
+        "lateOrders": 47,
+        "avgDelayDays": 0.67,
+        "lateRatePct": 17.03
+      },
+      {
+        "region": "South",
+        "shipping_mode": "Express",
+        "totalOrders": 657,
+        "lateOrders": 103,
+        "avgDelayDays": 0.53,
+        "lateRatePct": 15.68
+      },
+      {
+        "region": "Central",
+        "shipping_mode": "Express",
+        "totalOrders": 293,
+        "lateOrders": 45,
+        "avgDelayDays": 0.52,
+        "lateRatePct": 15.36
+      },
+      {
+        "region": "West",
+        "shipping_mode": "Express",
+        "totalOrders": 460,
+        "lateOrders": 69,
+        "avgDelayDays": 0.49,
+        "lateRatePct": 15.0
+      }
+    ]
+  },
+  "problem_2_returns_by_category_and_delivery_status": {
+    "stakeholder": "VP of Customer Experience & Finance",
+    "metric": "Returned Value Share (%) = (returnedValue / totalGMV) * 100",
+    "pipeline": [
+      {
+        "$group": {
+          "_id": {
+            "category": "$category",
+            "is_late": "$is_late"
+          },
+          "totalOrders": {
+            "$sum": 1
+          },
+          "returnedOrders": {
+            "$sum": {
+              "$cond": [
+                {
+                  "$eq": [
+                    "$returned",
+                    "Yes"
+                  ]
+                },
+                1,
+                0
+              ]
+            }
+          },
+          "totalGMV": {
+            "$sum": "$order_value"
+          },
+          "returnedValue": {
+            "$sum": {
+              "$cond": [
+                {
+                  "$eq": [
+                    "$returned",
+                    "Yes"
+                  ]
+                },
+                "$order_value",
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "category": "$_id.category",
+          "is_late": "$_id.is_late",
+          "totalOrders": 1,
+          "returnedOrders": 1,
+          "returnRatePct": {
+            "$round": [
+              {
+                "$multiply": [
+                  {
+                    "$divide": [
+                      "$returnedOrders",
+                      "$totalOrders"
+                    ]
+                  },
+                  100
+                ]
+              },
+              2
+            ]
+          },
+          "totalGMV": {
+            "$round": [
+              "$totalGMV",
+              2
+            ]
+          },
+          "returnedValue": {
+            "$round": [
+              "$returnedValue",
+              2
+            ]
+          },
+          "returnedValueSharePct": {
+            "$round": [
+              {
+                "$multiply": [
+                  {
+                    "$divide": [
+                      "$returnedValue",
+                      "$totalGMV"
+                    ]
+                  },
+                  100
+                ]
+              },
+              2
+            ]
+          }
+        }
+      },
+      {
+        "$sort": {
+          "returnedValue": -1
+        }
+      }
+    ],
+    "output_results": [
+      {
+        "category": "Electronics",
+        "is_late": "No",
+        "totalOrders": 1605,
+        "returnedOrders": 166,
+        "totalGMV": 431022.78,
+        "returnedValue": 43857.76,
+        "returnRatePct": 10.34,
+        "returnedValueSharePct": 10.18
+      },
+      {
+        "category": "Electronics",
+        "is_late": "Yes",
+        "totalOrders": 525,
+        "returnedOrders": 135,
+        "totalGMV": 140029.13,
+        "returnedValue": 35678.02,
+        "returnRatePct": 25.71,
+        "returnedValueSharePct": 25.48
+      },
+      {
+        "category": "Apparel",
+        "is_late": "No",
+        "totalOrders": 1571,
+        "returnedOrders": 278,
+        "totalGMV": 126410.33,
+        "returnedValue": 22829.17,
+        "returnRatePct": 17.7,
+        "returnedValueSharePct": 18.06
+      },
+      {
+        "category": "Apparel",
+        "is_late": "Yes",
+        "totalOrders": 493,
+        "returnedOrders": 169,
+        "totalGMV": 38920.75,
+        "returnedValue": 13507.69,
+        "returnRatePct": 34.28,
+        "returnedValueSharePct": 34.71
+      },
+      {
+        "category": "Home & Kitchen",
+        "is_late": "Yes",
+        "totalOrders": 430,
+        "returnedOrders": 84,
+        "totalGMV": 54629.7,
+        "returnedValue": 10763.25,
+        "returnRatePct": 19.53,
+        "returnedValueSharePct": 19.7
+      },
+      {
+        "category": "Home & Kitchen",
+        "is_late": "No",
+        "totalOrders": 1411,
+        "returnedOrders": 79,
+        "totalGMV": 174986.55,
+        "returnedValue": 9887.78,
+        "returnRatePct": 5.6,
+        "returnedValueSharePct": 5.65
+      },
+      {
+        "category": "Sports",
+        "is_late": "Yes",
+        "totalOrders": 280,
+        "returnedOrders": 56,
+        "totalGMV": 30125.66,
+        "returnedValue": 6444.88,
+        "returnRatePct": 20.0,
+        "returnedValueSharePct": 21.39
+      },
+      {
+        "category": "Sports",
+        "is_late": "No",
+        "totalOrders": 859,
+        "returnedOrders": 61,
+        "totalGMV": 92375.01,
+        "returnedValue": 6341.19,
+        "returnRatePct": 7.1,
+        "returnedValueSharePct": 6.86
+      },
+      {
+        "category": "Beauty",
+        "is_late": "Yes",
+        "totalOrders": 339,
+        "returnedOrders": 88,
+        "totalGMV": 18716.29,
+        "returnedValue": 5122.81,
+        "returnRatePct": 25.96,
+        "returnedValueSharePct": 27.37
+      },
+      {
+        "category": "Beauty",
+        "is_late": "No",
+        "totalOrders": 969,
+        "returnedOrders": 56,
+        "totalGMV": 53959.49,
+        "returnedValue": 3353.45,
+        "returnRatePct": 5.78,
+        "returnedValueSharePct": 6.21
+      }
+    ]
+  }
+}
